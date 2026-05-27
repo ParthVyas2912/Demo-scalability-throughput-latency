@@ -1,0 +1,8 @@
+node_modules/
+
+# Local editor settings
+.vscode/
+
+# OS junk
+.DS_Store
+Thumbs.db

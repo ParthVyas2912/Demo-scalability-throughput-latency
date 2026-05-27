@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>System Design — Latency, Throughput, Scalability & Concurrency</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ───────────── NAV ───────────── -->
+<nav id="nav">
+  <div class="nav-brand">⚡ System Design Visualizer</div>
+  <div class="nav-links">
+    <a href="#latency-section" class="nav-link active" data-section="latency-section">Latency</a>
+    <a href="#throughput-section" class="nav-link" data-section="throughput-section">Throughput</a>
+    <a href="#scalability-section" class="nav-link" data-section="scalability-section">Scalability</a>
+    <a href="#concurrency-section" class="nav-link" data-section="concurrency-section">Concurrency</a>
+  </div>
+</nav>
+
+<!-- ───────────── HERO ───────────── -->
+<header class="hero">
+  <h1>Latency · Throughput · Scalability</h1>
+  <p class="hero-sub">Interactive simulations to understand the core pillars of system design</p>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  1 ·  LATENCY                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="latency-section" class="section">
+  <div class="section-header">
+    <span class="section-icon">🏓</span>
+    <div>
+      <h2>Latency</h2>
+      <p class="section-desc">The time it takes for a single request to travel from client → server → client.</p>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <!-- Animation card -->
+    <div class="card card-wide">
+      <h3>Request Journey</h3>
+      <div class="latency-animation">
+        <div class="la-endpoint la-client">
+          <div class="la-icon">💻</div>
+          <span>Client</span>
+        </div>
+        <div class="la-pipe">
+          <div class="la-packet" id="latencyPacket"></div>
+          <div class="la-pipe-label" id="latencyPipeLabel">Idle</div>
+        </div>
+        <div class="la-endpoint la-server">
+          <div class="la-icon">🖥️</div>
+          <span>Server</span>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Simulated Latency (ms):
+          <input type="range" id="latencySlider" min="50" max="2000" value="300" />
+          <span id="latencySliderVal" class="slider-val">300 ms</span>
+        </label>
+        <button id="latencySendBtn" class="btn btn-primary">Send Request</button>
+        <button id="latencyBurstBtn" class="btn btn-secondary">Send 10 Requests</button>
+      </div>
+      <div class="stat-row" id="latencyStats">
+        <div class="stat"><span class="stat-label">Last</span><span class="stat-value" id="latencyLast">— ms</span></div>
+        <div class="stat"><span class="stat-label">Avg</span><span class="stat-value" id="latencyAvg">— ms</span></div>
+        <div class="stat"><span class="stat-label">P95</span><span class="stat-value" id="latencyP95">— ms</span></div>
+        <div class="stat"><span class="stat-label">P99</span><span class="stat-value" id="latencyP99">— ms</span></div>
+      </div>
+    </div>
+    <!-- Chart card -->
+    <div class="card chart-card">
+      <h3>Latency Over Time</h3>
+      <canvas id="latencyChart"></canvas>
+    </div>
+  </div>
+
+  <!-- Info callout -->
+  <div class="callout">
+    <strong>💡 Key Insight:</strong> Latency is measured per-request. Higher latency means each user waits longer. It's affected by network distance, server processing time, and queuing delays.
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  2 ·  THROUGHPUT                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="throughput-section" class="section">
+  <div class="section-header">
+    <span class="section-icon">📊</span>
+    <div>
+      <h2>Throughput</h2>
+      <p class="section-desc">The number of requests a system can handle per unit of time (requests/sec).</p>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <div class="card card-wide">
+      <h3>Request Pipeline</h3>
+      <div class="throughput-pipeline" id="throughputPipeline">
+        <div class="tp-queue" id="tpQueue">
+          <div class="tp-queue-label">Queue <span id="tpQueueCount">0</span></div>
+        </div>
+        <div class="tp-arrow">➜</div>
+        <div class="tp-server" id="tpServer">
+          <div class="tp-server-label">Server</div>
+          <div class="tp-server-slots" id="tpSlots"></div>
+        </div>
+        <div class="tp-arrow">➜</div>
+        <div class="tp-done">
+          <div class="tp-done-label">Done <span id="tpDoneCount">0</span></div>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Server Capacity (concurrent slots):
+          <input type="range" id="tpCapacity" min="1" max="20" value="5" />
+          <span id="tpCapacityVal" class="slider-val">5</span>
+        </label>
+        <label>Processing Time (ms):
+          <input type="range" id="tpProcessTime" min="100" max="3000" value="500" />
+          <span id="tpProcessTimeVal" class="slider-val">500 ms</span>
+        </label>
+        <button id="tpStartBtn" class="btn btn-primary">Start Stream (100 req)</button>
+        <button id="tpResetBtn" class="btn btn-secondary">Reset</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Throughput</span><span class="stat-value" id="tpThroughput">— req/s</span></div>
+        <div class="stat"><span class="stat-label">Processed</span><span class="stat-value" id="tpProcessed">0</span></div>
+        <div class="stat"><span class="stat-label">In Queue</span><span class="stat-value" id="tpInQueue">0</span></div>
+        <div class="stat"><span class="stat-label">Elapsed</span><span class="stat-value" id="tpElapsed">0 s</span></div>
+      </div>
+    </div>
+    <div class="card chart-card">
+      <h3>Throughput Over Time</h3>
+      <canvas id="throughputChart"></canvas>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>💡 Key Insight:</strong> Throughput measures total system capacity. Increasing server slots (concurrency) or reducing processing time both increase throughput — but there are limits!
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  3 ·  SCALABILITY                                     -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="scalability-section" class="section">
+  <div class="section-header">
+    <span class="section-icon">📈</span>
+    <div>
+      <h2>Scalability</h2>
+      <p class="section-desc">How well a system handles growing load — Vertical (scale up) vs Horizontal (scale out).</p>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <div class="card">
+      <h3>🔼 Vertical Scaling (Scale Up)</h3>
+      <p class="card-desc">Upgrade a single server — more CPU, RAM, faster disks.</p>
+      <div class="scale-visual" id="verticalVisual">
+        <div class="sv-server sv-vertical" id="vertServer">
+          <div class="sv-label">Server</div>
+          <div class="sv-bar-container">
+            <div class="sv-bar" id="vertBar" style="height:30%"></div>
+          </div>
+          <div class="sv-power" id="vertPower">1×</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Power Multiplier:
+          <input type="range" id="vertSlider" min="1" max="10" value="1" />
+          <span id="vertSliderVal" class="slider-val">1×</span>
+        </label>
+      </div>
+    </div>
+    <div class="card">
+      <h3>➡️ Horizontal Scaling (Scale Out)</h3>
+      <p class="card-desc">Add more servers behind a load balancer.</p>
+      <div class="scale-visual" id="horizVisual">
+        <div class="sh-lb">⚖️ Load Balancer</div>
+        <div class="sh-servers" id="horizServers">
+          <div class="sh-server">🖥️</div>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Number of Servers:
+          <input type="range" id="horizSlider" min="1" max="12" value="1" />
+          <span id="horizSliderVal" class="slider-val">1</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <div class="card card-full">
+      <h3>Scalability Comparison — Throughput vs Resources</h3>
+      <canvas id="scalabilityChart" class="chart-large"></canvas>
+      <div class="controls" style="margin-top:1rem">
+        <button id="scaleRunBtn" class="btn btn-primary">Run Comparison</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Vertical Choice</span><span class="stat-value" id="scaleVertResult">— req/s</span></div>
+        <div class="stat"><span class="stat-label">Horizontal Choice</span><span class="stat-value" id="scaleHorizResult">— req/s</span></div>
+        <div class="stat"><span class="stat-label">Better Option</span><span class="stat-value" id="scaleWinner">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>💡 Key Insight:</strong> Vertical scaling has diminishing returns and a hard ceiling. Horizontal scaling is near-linear but adds complexity (load balancing, data consistency).
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  4 ·  CONCURRENCY  →  LATENCY & THROUGHPUT            -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="concurrency-section" class="section">
+  <div class="section-header">
+    <span class="section-icon">🔄</span>
+    <div>
+      <h2>Concurrency Impact</h2>
+      <p class="section-desc">See how increasing concurrent users affects both latency and throughput.</p>
+    </div>
+  </div>
+
+  <div class="card-row">
+    <div class="card card-wide">
+      <h3>Concurrency Simulator</h3>
+      <div class="conc-users" id="concUsers"></div>
+      <div class="controls">
+        <label>Concurrent Users:
+          <input type="range" id="concSlider" min="1" max="100" value="1" />
+          <span id="concSliderVal" class="slider-val">1</span>
+        </label>
+        <label>Server Capacity:
+          <input type="range" id="concCapacity" min="1" max="50" value="10" />
+          <span id="concCapacityVal" class="slider-val">10</span>
+        </label>
+        <label>Base Processing Time (ms):
+          <input type="range" id="concBaseTime" min="50" max="1000" value="200" />
+          <span id="concBaseTimeVal" class="slider-val">200 ms</span>
+        </label>
+        <button id="concRunBtn" class="btn btn-primary">Run Simulation</button>
+        <button id="concAutoBtn" class="btn btn-secondary">▶ Auto Ramp</button>
+        <button id="concResetBtn" class="btn btn-secondary">Reset</button>
+      </div>
+      <div class="stat-row">
+        <div class="stat"><span class="stat-label">Avg Latency</span><span class="stat-value" id="concLatency">— ms</span></div>
+        <div class="stat"><span class="stat-label">Throughput</span><span class="stat-value" id="concThroughput">— req/s</span></div>
+        <div class="stat"><span class="stat-label">Queue Depth</span><span class="stat-value" id="concQueue">0</span></div>
+        <div class="stat"><span class="stat-label">Utilization</span><span class="stat-value" id="concUtil">0%</span></div>
+      </div>
+    </div>
+    <div class="card chart-card">
+      <h3>Impact Charts</h3>
+      <canvas id="concLatencyChart" class="dual-chart"></canvas>
+      <canvas id="concThroughputChart" class="dual-chart" style="margin-top:1.5rem"></canvas>
+    </div>
+  </div>
+
+  <div class="callout">
+    <strong>💡 Key Insight:</strong> As concurrency increases beyond server capacity, requests queue up. Latency spikes while throughput plateaus — this is the saturation point!
+  </div>
+</section>
+
+<!-- ───────────── FOOTER ───────────── -->
+<footer class="footer">
+  <p>Built for <strong>Destination FAANG</strong> — System Design Series</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
